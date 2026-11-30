@@ -1294,3 +1294,89 @@ class FantasyTeamTests(TestCase):
             response.status_code,
             200,
         )
+class PageVerificationTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="pageuser",
+            password="testpass123",
+        )
+
+        self.league = League.objects.create(
+            name="Page Test League",
+            season=2026,
+            current_week=1,
+        )
+
+        self.team = FantasyTeam.objects.create(
+            league=self.league,
+            owner=self.user,
+            team_name="Page Test Team",
+        )
+
+        self.player = Player.objects.create(
+            name="Page Test Player",
+            position="QB",
+            nfl_team="BUF",
+            fantasy_points=20.00,
+            available=True,
+        )
+
+        self.client.login(
+            username="pageuser",
+            password="testpass123",
+        )
+
+    def test_home_page(self):
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_team_list_page(self):
+        response = self.client.get(reverse("team_list"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_team_detail_page(self):
+        response = self.client.get(
+            reverse(
+                "team_detail",
+                args=[self.team.id],
+            )
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_team_roster_page(self):
+        response = self.client.get(
+            reverse(
+                "team_roster",
+                args=[self.team.id],
+            )
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_player_list_page(self):
+        response = self.client.get(reverse("player_list"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_player_detail_page(self):
+        response = self.client.get(
+            reverse(
+                "player_detail",
+                args=[self.player.id],
+            )
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_matchup_list_page(self):
+        response = self.client.get(reverse("matchup_list"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_standings_page(self):
+        response = self.client.get(reverse("standings"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_transactions_page(self):
+        response = self.client.get(reverse("transaction_list"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_team_create_page(self):
+        response = self.client.get(reverse("team_create"))
+        self.assertEqual(response.status_code, 200)

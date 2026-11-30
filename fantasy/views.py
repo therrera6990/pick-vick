@@ -31,7 +31,7 @@ def home(request):
                 team.winning_percentage = team.wins / total_games
 
             else:
-                team.winning_percantage = 0
+                team.winning_percentage = 0
 
         teams.sort(
             key=lambda team: (
