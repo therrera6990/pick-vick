@@ -70,6 +70,38 @@ class PlayerTests(TestCase):
         self.assertEqual(Player.objects.count(), 2)
         self.assertEqual(response.status_code, 302)
 
+    def test_invalid_player_form_does_not_create_player(self):
+        self.client.login(
+            username="playeruser",
+            password="testpass123",
+        )
+
+        response = self.client.post(
+            reverse("player_create"),
+            {
+                "name": "A",
+                "position": "QB",
+                "nfl_team": "TOOLONG",
+                "fantasy_points": "-5.00",
+                "available": True,
+            },
+        )
+
+        self.assertEqual(
+            Player.objects.count(),
+            1,
+        )
+
+        self.assertEqual(
+            response.status_code,
+            200,
+        )
+
+        self.assertContains(
+            response,
+            "Player name must be at least 2 characters long.",
+        )
+
     def test_logged_in_user_can_edit_player(self):
         self.client.login(
             username="playeruser",
@@ -1186,3 +1218,79 @@ class FantasyTeamTests(TestCase):
 
         self.assertEqual(FantasyTeam.objects.count(), 2)
         self.assertEqual(response.status_code, 302)
+
+    def test_logged_in_user_can_edit_team(self):
+        self.client.login(
+            username="testuser",
+            password="testpass123",
+        )
+
+        response = self.client.post(
+            reverse(
+                "team_edit",
+                args=[self.team.id],
+            ),
+            {
+                "league": self.league.id,
+                "team_name": "Updated Team",
+            },
+        )
+
+        self.team.refresh_from_db()
+
+        self.assertEqual(
+            self.team.team_name,
+            "Updated Team",
+        )
+
+        self.assertEqual(
+            response.status_code,
+            302,
+        )
+
+    def test_logged_in_user_can_delete_team(self):
+        self.client.login(
+            username="testuser",
+            password="testpass123",
+        )
+
+        response = self.client.post(
+            reverse(
+                "team_delete",
+                args=[self.team.id],
+            )
+        )
+
+        self.assertEqual(
+            FantasyTeam.objects.count(),
+            0,
+        )
+
+        self.assertEqual(
+            response.status_code,
+            302,
+        )
+
+    def test_invalid_team_form_does_not_create_team(self):
+        self.client.login(
+            username="testuser",
+            password="testpass123",
+        )
+
+        response = self.client.post(
+            reverse("team_create"),
+            {
+                "league": "",
+                "team_name": "",
+            },
+        )
+
+        self.assertEqual(
+            FantasyTeam.objects.count(),
+            1,
+        )
+
+        self.assertEqual(
+            response.status_code,
+            200,
+        )
