@@ -3,6 +3,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .models import FantasyTeam, League, Player, Roster, Matchup, Transaction
+from .forms import FantasyTeamForm, MatchupForm, MatchupScoreForm, PlayerForm, RegisterForm
 
 
 class HomePageTests(TestCase):
@@ -829,6 +830,316 @@ class TransactionTests(TestCase):
             self.team,
         )
 
+class ModelTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="modeluser",
+            password="testpass123",
+        )
+
+        self.league = League.objects.create(
+            name="Model Test League",
+            season=2026,
+            current_week=1,
+        )
+
+        self.team = FantasyTeam.objects.create(
+            league=self.league,
+            owner=self.user,
+            team_name="Model Test Team",
+        )
+
+        self.player = Player.objects.create(
+            name="Josh Allen",
+            position="QB",
+            nfl_team="BUF",
+            fantasy_points=25.00,
+            available=True,
+        )
+
+    def test_league_is_created(self):
+        self.assertEqual(
+            self.league.name,
+            "Model Test League",
+        )
+
+        self.assertEqual(
+            self.league.season,
+            2026,
+        )
+
+    def test_fantasy_team_belongs_to_league_and_owner(self):
+        self.assertEqual(
+            self.team.league,
+            self.league,
+        )
+
+        self.assertEqual(
+            self.team.owner,
+            self.user,
+        )
+
+    def test_fantasy_team_defaults(self):
+        self.assertEqual(
+            self.team.wins,
+            0,
+        )
+
+        self.assertEqual(
+            self.team.losses,
+            0,
+        )
+
+        self.assertEqual(
+            float(self.team.fantasy_points),
+            0.00,
+        )
+
+    def test_player_is_created(self):
+        self.assertEqual(
+            self.player.name,
+            "Josh Allen",
+        )
+
+        self.assertEqual(
+            self.player.position,
+            "QB",
+        )
+
+        self.assertEqual(
+            self.player.nfl_team,
+            "BUF",
+        )
+
+        self.assertTrue(
+            self.player.available
+        )
+
+    def test_roster_links_team_and_player(self):
+        roster = Roster.objects.create(
+            fantasy_team=self.team,
+            player=self.player,
+            roster_position="STARTER",
+        )
+
+        self.assertEqual(
+            roster.fantasy_team,
+            self.team,
+        )
+
+        self.assertEqual(
+            roster.player,
+            self.player,
+        )
+
+        self.assertEqual(
+            roster.roster_position,
+            "STARTER",
+        )
+
+    def test_matchup_links_two_teams(self):
+        away_team = FantasyTeam.objects.create(
+            league=self.league,
+            owner=self.user,
+            team_name="Away Team",
+        )
+
+        matchup = Matchup.objects.create(
+            week=1,
+            home_team=self.team,
+            away_team=away_team,
+            home_score=100,
+            away_score=90,
+            completed=True,
+        )
+
+        self.assertEqual(
+            matchup.home_team,
+            self.team,
+        )
+
+        self.assertEqual(
+            matchup.away_team,
+            away_team,
+        )
+
+        self.assertTrue(
+            matchup.completed
+        )
+
+    def test_transaction_links_team_and_player(self):
+        transaction = Transaction.objects.create(
+            fantasy_team=self.team,
+            player=self.player,
+            transaction_type="ADD",
+            notes="Test transaction",
+        )
+
+        self.assertEqual(
+            transaction.fantasy_team,
+            self.team,
+        )
+
+        self.assertEqual(
+            transaction.player,
+            self.player,
+        )
+
+        self.assertEqual(
+            transaction.transaction_type,
+            "ADD",
+        )
+
+class FormTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="formuser",
+            password="testpass123",
+        )
+
+        self.league = League.objects.create(
+            name="Form Test League",
+            season=2026,
+            current_week=1,
+        )
+
+        self.home_team = FantasyTeam.objects.create(
+            league=self.league,
+            owner=self.user,
+            team_name="Home Team",
+        )
+
+        self.away_team = FantasyTeam.objects.create(
+            league=self.league,
+            owner=self.user,
+            team_name="Away Team",
+        )
+
+    def test_valid_fantasy_team_form(self):
+        form = FantasyTeamForm(
+            data={
+                "league": self.league.id,
+                "team_name": "New Fantasy Team",
+            }
+        )
+
+        self.assertTrue(
+            form.is_valid()
+        )
+
+    def test_valid_player_form(self):
+        form = PlayerForm(
+            data={
+                "name": "Lamar Jackson",
+                "position": "QB",
+                "nfl_team": "BAL",
+                "fantasy_points": "22.50",
+                "available": True,
+            }
+        )
+
+        self.assertTrue(
+            form.is_valid()
+        )
+
+    def test_player_form_rejects_short_name(self):
+        form = PlayerForm(
+            data={
+                "name": "A",
+                "position": "QB",
+                "nfl_team": "BUF",
+                "fantasy_points": "10.00",
+                "available": True,
+            }
+        )
+
+        self.assertFalse(
+            form.is_valid()
+        )
+
+        self.assertIn(
+            "name",
+            form.errors,
+        )
+
+    def test_player_form_rejects_invalid_nfl_team(self):
+        form = PlayerForm(
+            data={
+                "name": "Josh Allen",
+                "position": "QB",
+                "nfl_team": "TOOLONG",
+                "fantasy_points": "10.00",
+                "available": True,
+            }
+        )
+
+        self.assertFalse(
+            form.is_valid()
+        )
+
+        self.assertIn(
+            "nfl_team",
+            form.errors,
+        )
+
+    def test_player_form_rejects_negative_points(self):
+        form = PlayerForm(
+            data={
+                "name": "Josh Allen",
+                "position": "QB",
+                "nfl_team": "BUF",
+                "fantasy_points": "-5.00",
+                "available": True,
+            }
+        )
+
+        self.assertFalse(
+            form.is_valid()
+        )
+
+        self.assertIn(
+            "fantasy_points",
+            form.errors,
+        )
+
+    def test_valid_matchup_form(self):
+        form = MatchupForm(
+            data={
+                "week": 1,
+                "home_team": self.home_team.id,
+                "away_team": self.away_team.id,
+            }
+        )
+
+        self.assertTrue(
+            form.is_valid()
+        )
+
+    def test_matchup_form_rejects_same_team(self):
+        form = MatchupForm(
+            data={
+                "week": 1,
+                "home_team": self.home_team.id,
+                "away_team": self.home_team.id,
+            }
+        )
+
+        self.assertFalse(
+            form.is_valid()
+        )
+
+    def test_valid_matchup_score_form(self):
+        form = MatchupScoreForm(
+            data={
+                "home_score": "120.50",
+                "away_score": "105.25",
+                "completed": True,
+            }
+        )
+
+        self.assertTrue(
+            form.is_valid()
+        )
         
 class FantasyTeamTests(TestCase):
     def setUp(self):
