@@ -45,9 +45,20 @@ ssh -i "$KEY" ubuntu@"$HOST" \
     "sudo systemctl restart pick-vick.service"
 
 echo "Checking site..."
-sleep 3
 
-if curl -f "http://$HOST/" >/dev/null 2>&1; then
+SITE_READY=false
+
+for attempt in {1..10}; do
+    if curl -f "http://$HOST/" >/dev/null 2>&1; then
+        SITE_READY=true
+        break
+    fi
+
+    echo "Site not ready yet. Retrying in 3 seconds..."
+    sleep 3
+done
+
+if [ "$SITE_READY" = true ]; then
     echo "Deployment successful!"
     echo "Open: http://$HOST/"
 else
