@@ -359,49 +359,33 @@ Final testing included:
 
 ## Screenshots
 
-Final screenshots should be stored in a documentation or screenshots directory and can include:
+### Dashboard
 
-### Landing Page
+![Dashboard](screenshots/dashboard.png)
 
-```text
-screenshots/landing-page.png
-```
+### Login
 
-### League Dashboard
+![Login](screenshots/login.png)
 
-```text
-screenshots/dashboard.png
-```
+### Players
 
-### Players Page
-
-```text
-screenshots/players.png
-```
+![Players](screenshots/players.png)
 
 ### Team Roster
 
-```text
-screenshots/roster.png
-```
+![Team Roster](screenshots/roster.png)
 
 ### Matchups
 
-```text
-screenshots/matchups.png
-```
+![Matchups](screenshots/matchups.png)
 
 ### Standings
 
-```text
-screenshots/standings.png
-```
+![Standings](screenshots/standings.png)
 
 ### Transactions
 
-```text
-screenshots/transactions.png
-```
+![Transactions](screenshots/transactions.png)
 
 ## Author
 
